@@ -5,12 +5,12 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM nginx:1.27-alpine
+FROM nginx:1.30-alpine
 COPY --from=build /app/dist /usr/share/nginx/html
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 EXPOSE 80
 
-# nginx:1.27-alpine ships wget (busybox) already -- no extra package needed.
+# nginx:1.30-alpine ships wget (busybox) already -- no extra package needed.
 # 127.0.0.1, not localhost: nginx.conf only has "listen 80" (IPv4), but the
 # container's /etc/hosts resolves localhost to ::1 first -- busybox wget
 # doesn't fall back to the next address like a real client would, so it
