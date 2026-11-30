@@ -280,91 +280,6 @@ function MachinesSection() {
   )
 }
 
-function AISection() {
-  const { t } = useTranslation()
-  const [config, setConfig] = useState(null)
-  const [mode, setMode] = useState('auto')
-  const [apiKey, setApiKey] = useState('')
-  const [saving, setSaving] = useState(false)
-  const [saved, setSaved] = useState(false)
-
-  function reload() {
-    api.aiConfig().then((c) => {
-      setConfig(c)
-      setMode(c.provider_mode)
-    }).catch(() => {})
-  }
-
-  useEffect(reload, [])
-
-  async function handleSave(e) {
-    e.preventDefault()
-    setSaving(true)
-    setSaved(false)
-    try {
-      const payload = { provider_mode: mode }
-      if (apiKey) payload.anthropic_api_key = apiKey
-      await api.updateAiConfig(payload)
-      setApiKey('')
-      setSaved(true)
-      reload()
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  if (!config) return null
-
-  return (
-    <div>
-      <h2 className="mb-3 text-lg font-semibold text-text-primary">{t('settings.ai.title')}</h2>
-      <form onSubmit={handleSave} className="rounded-lg border border-border bg-panel p-4">
-        <label className="mb-1 block text-xs uppercase tracking-wide text-text-tertiary">
-          {t('settings.ai.providerModeLabel')}
-        </label>
-        <select
-          value={mode}
-          onChange={(e) => setMode(e.target.value)}
-          className="mb-3 w-full rounded border border-border-strong bg-ink px-3 py-2 text-sm text-text-primary outline-none focus:border-blue sm:w-64"
-        >
-          <option value="auto">{t('settings.ai.autoOption')}</option>
-          <option value="claude_cli">{t('settings.ai.claudeCliOption')}</option>
-          <option value="codex_cli">{t('settings.ai.codexCliOption')}</option>
-          <option value="anthropic_api">{t('settings.ai.apiKeyOption')}</option>
-        </select>
-
-        <label className="mb-1 block text-xs uppercase tracking-wide text-text-tertiary">
-          {t('settings.ai.apiKeyLabel')}
-        </label>
-        <input
-          type="password"
-          value={apiKey}
-          onChange={(e) => setApiKey(e.target.value)}
-          placeholder={
-            config.has_api_key
-              ? t('settings.ai.apiKeySetPlaceholder', {
-                  source: config.api_key_source === 'settings' ? t('settings.ai.apiKeySourceSettings') : t('settings.ai.apiKeySourceEnv'),
-                })
-              : t('settings.ai.apiKeyUnsetPlaceholder')
-          }
-          className="mb-3 w-full rounded border border-border-strong bg-ink px-3 py-2 text-sm text-text-primary outline-none focus:border-blue sm:w-96"
-        />
-
-        <div className="flex items-center gap-3">
-          <button
-            type="submit"
-            disabled={saving}
-            className="rounded bg-blue px-4 py-2 text-sm font-medium text-white hover:bg-blue-light disabled:opacity-50"
-          >
-            {saving ? t('settings.ai.saving') : t('settings.ai.save')}
-          </button>
-          {saved && <span className="text-sm text-success">{t('settings.ai.saved')}</span>}
-        </div>
-      </form>
-    </div>
-  )
-}
-
 function HostStatusSection() {
   const { t } = useTranslation()
   const [machines, setMachines] = useState([])
@@ -596,7 +511,6 @@ export default function Settings() {
       <OrphanedSection />
       <HostStatusSection />
       <MachinesSection />
-      <AISection />
       <AccountSection />
       <AuditLogSection />
       <AppLogSection />

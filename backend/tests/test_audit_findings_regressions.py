@@ -139,12 +139,6 @@ def test_blind_path_import_is_audit_logged(auth_client, app_env):
 # --- provider_mode typos silently behaved like "auto" ---
 
 
-def test_invalid_provider_mode_is_rejected(auth_client):
-    assert auth_client.put("/api/settings/ai", json={"provider_mode": "claude-cli"}).status_code == 400
-    assert auth_client.put("/api/settings/ai", json={"provider_mode": "auto"}).status_code == 200
-    assert auth_client.get("/api/settings/ai").json()["provider_mode"] == "auto"
-
-
 # --- CORS was hardcoded on in production ---
 
 
@@ -154,53 +148,6 @@ def test_cors_is_off_unless_explicitly_configured(client, monkeypatch):
 
 
 # --- "auto" never actually fell through to the next provider ---
-
-
-def test_provider_chain_falls_through_on_unavailable(app_env, monkeypatch):
-    import sys
-
-    for name in list(sys.modules):
-        if name == "app" or name.startswith("app."):
-            del sys.modules[name]
-
-    from app import ai_engine
-    from midgard_ai_engine import ProviderUnavailableError
-
-    class RateLimited:
-        name = "claude_cli"
-
-        def complete(self, prompt):
-            raise ProviderUnavailableError("429 rate limit")
-
-    class Working:
-        name = "anthropic_api"
-
-        def complete(self, prompt):
-            return "generated"
-
-    monkeypatch.setattr(ai_engine, "get_provider_chain", lambda: [RateLimited(), Working()])
-    assert ai_engine.complete("hi") == ("generated", "anthropic_api")
-
-
-def test_provider_chain_reports_when_every_provider_is_unavailable(app_env, monkeypatch):
-    import sys
-
-    for name in list(sys.modules):
-        if name == "app" or name.startswith("app."):
-            del sys.modules[name]
-
-    from app import ai_engine
-    from midgard_ai_engine import AIEngineError, ProviderUnavailableError
-
-    class Dead:
-        name = "codex_cli"
-
-        def complete(self, prompt):
-            raise ProviderUnavailableError("no such file or directory")
-
-    monkeypatch.setattr(ai_engine, "get_provider_chain", lambda: [Dead()])
-    with pytest.raises(AIEngineError):
-        ai_engine.complete("hi")
 
 
 # --- password-auth machines could never be pushed to ---
@@ -241,33 +188,6 @@ def test_push_to_password_machine_without_password_says_so(app_env, monkeypatch)
 
 
 # --- codex left a temp file behind on every timeout ---
-
-
-def test_codex_cleans_up_its_temp_file_on_timeout(app_env, monkeypatch):
-    from pathlib import Path
-
-    from midgard_ai_engine import CodexCLIProvider, ProviderUnavailableError
-
-    created = []
-    real_named_temp = __import__("tempfile").NamedTemporaryFile
-
-    def tracking_temp(*args, **kwargs):
-        handle = real_named_temp(*args, **kwargs)
-        created.append(Path(handle.name))
-        return handle
-
-    monkeypatch.setattr("midgard_ai_engine.cli_runner.tempfile.NamedTemporaryFile", tracking_temp)
-
-    def fake_run(cmd, **kwargs):
-        raise subprocess.TimeoutExpired(cmd, 120)
-
-    monkeypatch.setattr(subprocess, "run", fake_run)
-
-    with pytest.raises(ProviderUnavailableError):
-        CodexCLIProvider().complete("hi")
-
-    assert created, "test did not observe the temp file being created"
-    assert not created[0].exists(), "codex temp file leaked on the timeout path"
 
 
 # --- password change keeps working with the new password ---

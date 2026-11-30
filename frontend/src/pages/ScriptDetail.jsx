@@ -126,12 +126,6 @@ export default function ScriptDetail() {
   const [script, setScript] = useState(null)
   const [copied, setCopied] = useState(false)
   const [error, setError] = useState('')
-  const [aiAvailable, setAiAvailable] = useState(null)
-  const [reviewing, setReviewing] = useState(false)
-  const [reviewError, setReviewError] = useState('')
-  const [chatMessages, setChatMessages] = useState([])
-  const [chatInput, setChatInput] = useState('')
-  const [chatSending, setChatSending] = useState(false)
   const [sandboxAvailable, setSandboxAvailable] = useState(null)
   const [sandboxRunning, setSandboxRunning] = useState(false)
   const [sandboxResult, setSandboxResult] = useState(null)
@@ -206,7 +200,6 @@ export default function ScriptDetail() {
     setRunAllResults(null)
   }, [id])
   useEffect(() => {
-    api.aiStatus().then((s) => setAiAvailable(s.available)).catch(() => setAiAvailable(false))
     api.sandboxStatus().then((s) => setSandboxAvailable(s.available)).catch(() => setSandboxAvailable(false))
     api.settings().then((s) => setRemoteExecEnabled(s.remote_exec_enabled)).catch(() => {})
     api.machines().then((r) => {
@@ -328,82 +321,6 @@ export default function ScriptDetail() {
   async function handleDuplicate() {
     const copy = await api.duplicateScript(id)
     navigate(`/scripts/${copy.id}`)
-  }
-
-  async function handleReview() {
-    setReviewing(true)
-    setReviewError('')
-    setChatMessages([])
-    try {
-      const result = await api.aiReview(script.name, script.content)
-      setChatMessages([{ role: 'assistant', text: result.review }])
-    } catch {
-      setReviewError(t('scriptDetail.reviewFailed'))
-    } finally {
-      setReviewing(false)
-    }
-  }
-
-  async function handleChatSend() {
-    if (!chatInput.trim()) return
-    const nextMessages = [...chatMessages, { role: 'user', text: chatInput.trim() }]
-    setChatMessages(nextMessages)
-    setChatInput('')
-    setChatSending(true)
-    try {
-      const result = await api.aiChat(script.name, script.content, nextMessages)
-      setChatMessages([...nextMessages, { role: 'assistant', text: result.reply }])
-    } catch {
-      setChatMessages([...nextMessages, { role: 'assistant', text: t('scriptDetail.chatFailed') }])
-    } finally {
-      setChatSending(false)
-    }
-  }
-
-  function extractCodeBlock(text) {
-    const match = text.match(/```[a-zA-Z]*\n([\s\S]*?)```/)
-    return match ? match[1].trimEnd() : null
-  }
-
-  async function handleSaveAsNew(code) {
-    const name = prompt(t('scriptDetail.promptSaveAsNewName'), `${script.name.replace(/\.sh$|\.py$/, '')}-upravene.sh`)
-    if (!name) return
-    const created = await api.importPaste({
-      name,
-      content: code,
-      host: script.host,
-      tags: script.tags,
-      run_mode: script.run_mode,
-      short_description: t('scriptDetail.saveAsNewShortDescription', { name: script.name }),
-      source_ref: t('scriptDetail.saveAsNewSourceRef', { name: script.name }),
-    })
-    navigate(`/scripts/${created.id}`)
-  }
-
-  async function handleReplaceContent(code) {
-    if (!confirm(t('scriptDetail.confirmReplaceContent'))) return
-    await save('content', code)
-    setChatMessages((msgs) => [...msgs, { role: 'assistant', text: t('scriptDetail.contentReplacedNote') }])
-  }
-
-  async function handleAskAiToMoveSecrets() {
-    const nextMessages = [
-      ...chatMessages,
-      {
-        role: 'user',
-        text: t('scriptDetail.moveSecretsPrompt'),
-      },
-    ]
-    setChatMessages(nextMessages)
-    setChatSending(true)
-    try {
-      const result = await api.aiChat(script.name, script.content, nextMessages)
-      setChatMessages([...nextMessages, { role: 'assistant', text: result.reply }])
-    } catch {
-      setChatMessages([...nextMessages, { role: 'assistant', text: t('scriptDetail.chatFailed') }])
-    } finally {
-      setChatSending(false)
-    }
   }
 
   async function handleConfirmReveal(e) {
@@ -619,15 +536,6 @@ export default function ScriptDetail() {
       {script.has_possible_secret && (
         <div className="mb-6 rounded border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning">
           <p className="mb-2">{t('scriptDetail.secretWarning')}</p>
-          {aiAvailable && (
-            <button
-              type="button"
-              onClick={handleAskAiToMoveSecrets}
-              className="rounded border border-warning/40 px-2 py-1 text-xs text-warning hover:bg-warning/10"
-            >
-              {t('scriptDetail.suggestMoveViaAi')}
-            </button>
-          )}
         </div>
       )}
 
@@ -704,16 +612,6 @@ export default function ScriptDetail() {
               className="rounded border border-border-strong px-3 py-1 text-xs text-text-secondary hover:border-blue hover:text-text-primary"
             >
               {t('scriptDetail.copyAsSsh')}
-            </button>
-          )}
-          {aiAvailable && (
-            <button
-              type="button"
-              onClick={handleReview}
-              disabled={reviewing}
-              className="rounded border border-border-strong px-3 py-1 text-xs text-text-secondary hover:border-blue hover:text-text-primary disabled:opacity-50"
-            >
-              {reviewing ? t('scriptDetail.aiChecking') : t('scriptDetail.checkViaAi')}
             </button>
           )}
           {!isReferenceEntry && sandboxAvailable && (
@@ -1112,65 +1010,6 @@ export default function ScriptDetail() {
         </div>
       )}
 
-      {reviewError && <p className="mt-3 text-sm text-warning">{reviewError}</p>}
-      {chatMessages.length > 0 && (
-        <div className="mt-4 rounded-lg border border-border bg-panel p-4">
-          <h3 className="mb-3 text-xs uppercase tracking-wide text-text-tertiary">{t('scriptDetail.reviewAndChat')}</h3>
-          <div className="mb-3 grid gap-3">
-            {chatMessages.map((m, i) => {
-              const code = m.role === 'assistant' ? extractCodeBlock(m.text) : null
-              return (
-                <div
-                  key={i}
-                  className={`rounded p-3 text-sm ${
-                    m.role === 'user' ? 'bg-fjord text-text-primary' : 'bg-ink text-text-primary'
-                  }`}
-                >
-                  <p className="mb-1 text-[10px] uppercase tracking-wide text-text-tertiary">
-                    {m.role === 'user' ? t('scriptDetail.you') : t('scriptDetail.ai')}
-                  </p>
-                  <p className="whitespace-pre-wrap">{m.text}</p>
-                  {code && (
-                    <div className="mt-2 flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleReplaceContent(code)}
-                        className="rounded bg-blue px-3 py-1 text-xs font-medium text-white hover:bg-blue-light"
-                      >
-                        {t('scriptDetail.replaceContent')}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleSaveAsNew(code)}
-                        className="rounded border border-border-strong px-3 py-1 text-xs text-text-secondary hover:border-blue hover:text-text-primary"
-                      >
-                        {t('scriptDetail.saveAsNew')}
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )
-            })}
-          </div>
-          <div className="flex gap-2">
-            <input
-              value={chatInput}
-              onChange={(e) => setChatInput(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && !chatSending && handleChatSend()}
-              placeholder={t('scriptDetail.chatPlaceholder')}
-              className="flex-1 rounded border border-border-strong bg-ink px-3 py-2 text-sm text-text-primary outline-none focus:border-blue"
-            />
-            <button
-              type="button"
-              onClick={handleChatSend}
-              disabled={chatSending || !chatInput.trim()}
-              className="rounded bg-blue px-4 py-2 text-sm font-medium text-white hover:bg-blue-light disabled:opacity-50"
-            >
-              {chatSending ? t('scriptDetail.sending') : t('scriptDetail.send')}
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   )
 }

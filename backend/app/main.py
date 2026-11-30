@@ -7,7 +7,6 @@ from fastapi.responses import JSONResponse
 from app.applog import logger, setup_logging
 from app.auth import require_auth
 from app.db import init_db
-from app.routes_ai import router as ai_router
 from app.routes_auth import router as auth_router
 from app.routes_machines import router as machines_router
 from app.routes_sandbox import router as sandbox_router
@@ -38,7 +37,6 @@ if _cors_origins:
 
 app.include_router(auth_router)
 app.include_router(scripts_router)
-app.include_router(ai_router)
 app.include_router(sandbox_router)
 app.include_router(machines_router)
 app.include_router(settings_router)

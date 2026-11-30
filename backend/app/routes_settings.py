@@ -1,5 +1,3 @@
-import os
-
 from fastapi import APIRouter, Depends, HTTPException, Response
 
 from app.applog import tail as tail_applog
@@ -14,15 +12,11 @@ from app.auth import (
 )
 from app.db import get_conn
 from app.machines import get_machine
-from app.models import AIConfigUpdate, AccountPasswordUpdate, HostStatusRequest
+from app.models import AccountPasswordUpdate, HostStatusRequest
 from app.remote_exec import RemoteExecError, run_remote
 from app.settings_store import get_setting, set_setting
 
 router = APIRouter(prefix="/api/settings", tags=["settings"], dependencies=[Depends(require_auth)])
-
-# Mirrors ai_engine.get_provider_chain()'s branches -- anything else
-# would silently behave like "auto" (see update_ai_config).
-VALID_PROVIDER_MODES = {"auto", "claude_cli", "codex_cli", "anthropic_api"}
 
 HOST_STATUS_SCRIPT = """\
 echo "Host: $(hostname)"
@@ -61,40 +55,6 @@ def stats():
         "by_host": {r["host"]: r["c"] for r in by_host},
         "possible_secrets": secrets,
     }
-
-
-@router.get("/ai")
-def get_ai_config():
-    mode = get_setting("ai_provider_mode") or os.environ.get("SINDRI_AI_PROVIDER_MODE", "auto")
-    has_db_key = bool(get_setting("ai_anthropic_api_key"))
-    has_env_key = bool(os.environ.get("SINDRI_ANTHROPIC_API_KEY"))
-    return {
-        "provider_mode": mode,
-        # never echo the key itself back, only whether one is configured
-        "has_api_key": has_db_key or has_env_key,
-        "api_key_source": "settings" if has_db_key else ("env" if has_env_key else None),
-    }
-
-
-@router.put("/ai")
-def update_ai_config(payload: AIConfigUpdate):
-    """NOTE: an API key saved here is stored in the SQLite DB as
-    cleartext (there is no separate secret store, and the app has no
-    master key to encrypt it with). It is never echoed back by GET /ai --
-    only whether one exists -- but anyone with the DB file can read it.
-    Prefer the SINDRI_ANTHROPIC_API_KEY env var if that matters to you."""
-    if payload.provider_mode is not None:
-        if payload.provider_mode not in VALID_PROVIDER_MODES:
-            # Silently falling back to "auto" on a typo used to make GET
-            # /ai echo the invalid value back as if it had taken effect.
-            raise HTTPException(
-                status_code=400,
-                detail=f"provider_mode must be one of: {', '.join(sorted(VALID_PROVIDER_MODES))}",
-            )
-        set_setting("ai_provider_mode", payload.provider_mode)
-    if payload.anthropic_api_key is not None:
-        set_setting("ai_anthropic_api_key", payload.anthropic_api_key)
-    return get_ai_config()
 
 
 @router.get("/app-log")

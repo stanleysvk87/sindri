@@ -152,11 +152,6 @@ class RemoteExecRequest(BaseModel):
     ssh_password: str | None = None
 
 
-class AIConfigUpdate(BaseModel):
-    provider_mode: str | None = None  # auto | claude_cli | codex_cli | anthropic_api
-    anthropic_api_key: str | None = None  # empty string clears it
-
-
 class HostStatusRequest(BaseModel):
     machine_id: int
     ssh_password: str | None = None  # auth_type='password' machines only

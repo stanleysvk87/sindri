@@ -3,137 +3,6 @@ import { useNavigate } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useTranslation } from '../i18n/I18nContext.jsx'
 
-function AIGenerateTab() {
-  const { t } = useTranslation()
-  const [aiAvailable, setAiAvailable] = useState(null)
-  const [description, setDescription] = useState('')
-  const [generating, setGenerating] = useState(false)
-  const [error, setError] = useState('')
-  const [form, setForm] = useState(null) // {name, host, tags, short_description, content}
-  const [adding, setAdding] = useState(false)
-  const navigate = useNavigate()
-
-  useEffect(() => {
-    api.aiStatus().then((s) => setAiAvailable(s.available)).catch(() => setAiAvailable(false))
-  }, [])
-
-  async function handleGenerate(e) {
-    e.preventDefault()
-    if (!description.trim()) return
-    setError('')
-    setGenerating(true)
-    try {
-      const result = await api.aiGenerate(description)
-      setForm({
-        name: '',
-        host: '',
-        tags: 'ai-generated',
-        short_description: description.slice(0, 120),
-        content: result.content,
-      })
-    } catch (err) {
-      setError(err.message === 'Request failed: 503'
-        ? t('addScript.ai.generateUnavailable')
-        : t('addScript.ai.generateFailed'))
-    } finally {
-      setGenerating(false)
-    }
-  }
-
-  async function handleAdd(e) {
-    e.preventDefault()
-    if (adding) return
-    if (!form.name.trim()) {
-      setError(t('addScript.ai.nameRequired'))
-      return
-    }
-    setAdding(true)
-    try {
-      const created = await api.importPaste({ ...form, source_ref: t('addScript.ai.sourceRefValue') })
-      navigate(`/scripts/${created.id}`)
-    } catch {
-      setError(t('addScript.ai.addFailed'))
-      setAdding(false)
-    }
-  }
-
-  if (aiAvailable === false) {
-    return (
-      <p className="text-text-tertiary">
-        {t('addScript.ai.notConfiguredPrefix')}{' '}
-        <code className="text-xs">claude</code>/<code className="text-xs">codex</code>{' '}
-        {t('addScript.ai.notConfiguredMiddle')} <code className="text-xs">docs/AI_FEATURES.md</code>.
-      </p>
-    )
-  }
-
-  if (!form) {
-    return (
-      <form onSubmit={handleGenerate} className="grid gap-3">
-        <textarea
-          placeholder={t('addScript.ai.descriptionPlaceholder')}
-          rows={4}
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          className="rounded border border-border-strong bg-panel px-3 py-2 text-sm text-text-primary outline-none focus:border-blue"
-        />
-        {error && <p className="text-sm text-warning">{error}</p>}
-        <button
-          type="submit"
-          disabled={generating || !description.trim()}
-          className="w-fit rounded bg-blue px-4 py-2 text-sm font-medium text-white hover:bg-blue-light disabled:opacity-40"
-        >
-          {generating ? t('addScript.ai.generating') : t('addScript.ai.generate')}
-        </button>
-      </form>
-    )
-  }
-
-  return (
-    <form onSubmit={handleAdd} className="grid gap-3">
-      <div className="grid gap-3 sm:grid-cols-2">
-        <input
-          placeholder={t('addScript.ai.nameLabel')}
-          value={form.name}
-          onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-          className="rounded border border-border-strong bg-panel px-3 py-2 text-sm text-text-primary outline-none focus:border-blue"
-        />
-        <input
-          placeholder={t('addScript.ai.hostLabel')}
-          value={form.host}
-          onChange={(e) => setForm((f) => ({ ...f, host: e.target.value }))}
-          className="rounded border border-border-strong bg-panel px-3 py-2 text-sm text-text-primary outline-none focus:border-blue"
-        />
-      </div>
-      <p className="text-xs text-text-tertiary">{t('addScript.ai.reviewHint')}</p>
-      <textarea
-        rows={14}
-        value={form.content}
-        onChange={(e) => setForm((f) => ({ ...f, content: e.target.value }))}
-        className="rounded border border-border-strong bg-panel px-3 py-2 font-mono text-xs text-text-primary outline-none focus:border-blue"
-      />
-      {error && <p className="text-sm text-warning">{error}</p>}
-      <div className="flex gap-2">
-        <button
-          type="submit"
-          disabled={adding}
-          className="w-fit rounded bg-blue px-4 py-2 text-sm font-medium text-white hover:bg-blue-light disabled:opacity-50"
-        >
-          {adding ? t('common.saving') : t('addScript.ai.addToCatalog')}
-        </button>
-        <button
-          type="button"
-          disabled={adding}
-          onClick={() => setForm(null)}
-          className="w-fit rounded border border-border-strong px-4 py-2 text-sm text-text-secondary disabled:opacity-50"
-        >
-          {t('addScript.ai.regenerate')}
-        </button>
-      </div>
-    </form>
-  )
-}
-
 function ScanImportTab() {
   const { t } = useTranslation()
   const [path, setPath] = useState('')
@@ -543,7 +412,6 @@ export default function AddScript() {
           ['scan', t('addScript.tabs.scan')],
           ['remote', t('addScript.tabs.remote')],
           ['paste', t('addScript.tabs.paste')],
-          ['ai', t('addScript.tabs.ai')],
         ].map(([key, label]) => (
           <button
             key={key}
@@ -562,7 +430,6 @@ export default function AddScript() {
       {tab === 'scan' && <ScanImportTab />}
       {tab === 'remote' && <RemoteScanTab />}
       {tab === 'paste' && <PasteImportTab />}
-      {tab === 'ai' && <AIGenerateTab />}
     </div>
   )
 }

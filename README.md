@@ -6,9 +6,8 @@
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](./LICENSE)
 
 Built-in: ~119 starter scripts/references (~29 generic Linux admin
-scripts + a ~90-entry cheatsheet), optional AI generation/review (via an
-existing `claude`/`codex` CLI login or an Anthropic API key), and a
-bilingual UI (Slovak/English).
+scripts + a ~90-entry cheatsheet) and a bilingual UI (Slovak/English).
+No AI inside the app: it is a plain catalog.
 
 Named after Sindri, the dwarven blacksmith from Norse mythology who
 forged Mjölnir and other legendary artifacts for the gods.
@@ -28,15 +27,10 @@ cp .env.example .env   # set SINDRI_PASSWORD
 docker compose up -d --build
 ```
 
-The backend depends on [midgard-ai-engine](https://github.com/stanleysvk87/midgard-ai-engine)
-(currently a private repo). Clone it next to this repo and run
-`./scripts/vendor-ai-engine.sh` before building; it puts the wheel into
-`backend/vendor/`, which the Dockerfile installs from.
-
 The app runs on `http://localhost:8420` (port configurable via
-`SINDRI_PORT` in `.env`). Optional features (AI, sandbox, remote
-execution) each have their own enable steps — see `docs/AI_FEATURES.md`,
-`docs/SANDBOX.md`, `docs/REMOTE_EXEC.md`.
+`SINDRI_PORT` in `.env`). Optional features (sandbox, remote
+execution) each have their own enable steps — see `docs/SANDBOX.md`,
+`docs/REMOTE_EXEC.md`.
 
 ## What it does
 
@@ -48,8 +42,6 @@ execution) each have their own enable steps — see `docs/AI_FEATURES.md`,
   (with a warning if one looks like it contains a hardcoded password/
   token), or paste content manually — both paths also work over SSH
   against a registered remote machine.
-- **AI generate/review** (optional, the app works fully without it): see
-  `docs/AI_FEATURES.md`.
 - **Sandbox testing** (optional, off by default): isolated, throwaway
   container with no network/hard limits — see `docs/SANDBOX.md`.
 - **Remote execution over SSH** (optional, off by default): runs a

@@ -94,13 +94,6 @@ export const api = {
   scheduleCheck: () => request('/scripts/meta/schedule-check'),
   settings: () => request('/settings'),
 
-  aiStatus: () => request('/ai/status'),
-  aiGenerate: (description) =>
-    request('/ai/generate', { method: 'POST', body: JSON.stringify({ description }) }),
-  aiReview: (name, content) =>
-    request('/ai/review', { method: 'POST', body: JSON.stringify({ name, content }) }),
-  aiChat: (name, content, messages) =>
-    request('/ai/chat', { method: 'POST', body: JSON.stringify({ name, content, messages }) }),
 
   sandboxStatus: () => request('/sandbox/status'),
   sandboxRun: (content, script_type) =>
@@ -123,9 +116,6 @@ export const api = {
 
   auditLog: () => request('/settings/audit-log'),
   stats: () => request('/settings/stats'),
-  aiConfig: () => request('/settings/ai'),
-  updateAiConfig: (payload) =>
-    request('/settings/ai', { method: 'PUT', body: JSON.stringify(payload) }),
   hostStatus: (machine_id) =>
     request('/settings/host-status', { method: 'POST', body: JSON.stringify({ machine_id }) }),
   appLog: (lines = 200) => request(`/settings/app-log?lines=${lines}`),
