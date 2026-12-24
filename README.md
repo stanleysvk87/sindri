@@ -127,10 +127,6 @@ a Docker socket (sandbox), and AI CLI credentials.
   default because the app targets plain-HTTP LAN deployments (a secure
   cookie would never be sent there) — set `SINDRI_COOKIE_SECURE=true` if
   you serve it over HTTPS.
-- An Anthropic API key saved from the Settings page is stored in the
-  SQLite DB in cleartext (it is never displayed back, but anyone with the
-  DB file can read it). Use the `SINDRI_ANTHROPIC_API_KEY` env var if you
-  would rather it not live in the database.
 - Machines registered with `auth_type=password` need the SSH password on
   every call; the UI only prompts for it in the remote-exec panel, so
   push/rescan/host-status against such a machine currently fail with a
